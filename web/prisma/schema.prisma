@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Brighter Sight Inc.
+// Contact: info@brightersight.ca
+//
+// Can-Sell — Prisma schema (see DESIGN-DECISIONS.md ADR-008)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  passwordHash String
+  canBuy       Boolean  @default(true)
+  canSell      Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  listings     Listing[]        @relation("SellerListing")
+  wonListings  Listing[]        @relation("AuctionWinner")
+  bids         Bid[]
+  watchlist    WatchlistEntry[]
+}
+
+enum ListingStatus {
+  DRAFT
+  LIVE
+  ENDED
+}
+
+/// Seller listing; max 255 active (DRAFT+LIVE) per seller — enforced in app (requirements L-02).
+model Listing {
+  id          String        @id @default(cuid())
+  title       String
+  description String        @default("")
+  status      ListingStatus @default(DRAFT)
+  sellerId    String
+  seller      User          @relation("SellerListing", fields: [sellerId], references: [id], onDelete: Cascade)
+
+  startsAt DateTime?
+  endsAt   DateTime?
+
+  startingBidCents  Int  @default(100)
+  bidIncrementCents Int  @default(100)
+  reserveCents      Int?
+
+  finalSalePriceCents Int?
+  winnerId            String?
+  winner              User?   @relation("AuctionWinner", fields: [winnerId], references: [id], onDelete: SetNull)
+
+  images    ListingImage[]
+  bids      Bid[]
+  watchlist WatchlistEntry[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([sellerId])
+  @@index([status])
+  @@index([endsAt])
+}
+
+model ListingImage {
+  id        String   @id @default(cuid())
+  listingId String
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  path      String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([listingId])
+}
+
+model Bid {
+  id          String   @id @default(cuid())
+  listingId   String
+  listing     Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  bidderId    String
+  bidder      User     @relation(fields: [bidderId], references: [id], onDelete: Cascade)
+  amountCents Int
+  createdAt   DateTime @default(now())
+
+  @@index([listingId])
+}
+
+model WatchlistEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listingId String
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, listingId])
+}

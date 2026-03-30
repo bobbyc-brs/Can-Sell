@@ -1,0 +1,21 @@
+#!/usr/bin/env sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brighter Sight Inc.
+# Contact: info@brightersight.ca
+#
+# Runs before `git push`. Edit this file to skip steps (e.g. comment out `npm run build`).
+
+set -e
+cd "$(dirname "$0")/.."
+cd web
+
+echo "pre-push: npm test"
+npm test
+
+echo "pre-push: npm run lint"
+npm run lint
+
+echo "pre-push: npm run build"
+npm run build
+
+echo "pre-push: OK"

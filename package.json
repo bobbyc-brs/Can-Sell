@@ -1,0 +1,13 @@
+{
+  "name": "can-sell",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "author": "Brighter Sight Inc. <info@brightersight.ca>",
+  "scripts": {
+    "prepare": "husky",
+    "prepush": "cd web && npm test && npm run lint && npm run build"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7"
+  }
+}
